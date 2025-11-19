@@ -1,0 +1,12 @@
+Dentro de este codigo añade(codigo):
+
+Escribe una función en Python usando Tkinter que, al presionar un botón, 
+cuente cuántas carpetas hay dentro de una carpeta seleccionada por el usuario. La función debe:
+
+Comprobar si el usuario ha seleccionado una carpeta, y mostrar una advertencia si no.
+
+Contar solo las subcarpetas (no los archivos).
+
+Mostrar un mensaje emergente con el número de carpetas encontradas.
+
+Hazla simple y no añadas nada que no te halla indicado. 
