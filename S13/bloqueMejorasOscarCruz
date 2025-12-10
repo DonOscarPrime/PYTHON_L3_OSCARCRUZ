@@ -1,0 +1,98 @@
+from tkinter import messagebox  # mejora 1, si no está importado ya
+from pathlib import Path
+import shutil
+import json  # mejora 2: para manejar persistencia del historial
+
+HISTORIAL_PATH = Path("historial_ultima_accion.json")  # mejora 2: archivo para guardar historial
+MAX_DESHACER = 10  # mejora 4: límite máximo de acciones para la pila de deshacer
+
+# mejora 4: cambiar ultima_accion por una pila de acciones
+# Cada acción es una lista de tuplas (destino, origen)
+pila_acciones = []  # mejora 4: variable para almacenar múltiples acciones
+
+def guardar_historial():
+    global pila_acciones  # mejora 4: cambiar de ultima_accion a pila_acciones
+    try:
+        with open(HISTORIAL_PATH, "w") as f:
+            json.dump(pila_acciones, f)  # mejora 4: guardar la pila completa
+    except Exception:
+        pass
+
+def cargar_historial():
+    global pila_acciones  # mejora 4: cambiar de ultima_accion a pila_acciones
+    if HISTORIAL_PATH.exists():
+        try:
+            with open(HISTORIAL_PATH, "r") as f:
+                pila_acciones = json.load(f)  # mejora 4: cargar la pila completa
+                # mejora 4: convertir rutas a str si vienen en otro formato
+                pila_acciones = [
+                    [(str(dest), str(orig)) for dest, orig in accion]
+                    for accion in pila_acciones
+                ]
+        except Exception:
+            pila_acciones = []  # mejora 4: en error, iniciar pila vacía
+    else:
+        pila_acciones = []  # mejora 4: si no existe archivo, iniciar pila vacía
+
+# mejora 3: función separada para borrar carpetas vacías
+def borrar_carpetas_vacias(carpeta_base):
+    categorias = list(CATEGORIES.keys())
+    categorias.append("Otros")
+    for categoria in categorias:
+        ruta = carpeta_base / categoria  
+        if not ruta.exists():
+            continue
+        if not ruta.is_dir():
+            continue
+        contenido = list(ruta.iterdir())
+        if len(contenido) > 0:
+            continue
+        # Si está vacía, la eliminamos
+        ruta.rmdir()
+
+def deshacer_accion():
+    global pila_acciones  # mejora 4: usar pila_acciones en vez de ultima_accion
+
+    if not pila_acciones:  # mejora 4: revisar si hay acciones en la pila
+        return {ultima_accion_vacia}  # mantener mensaje original
+
+    # mejora 1: Confirmación antes de deshacer
+    ultima_accion = pila_acciones[-1]  # mejora 4: obtener última acción de la pila
+    num_archivos = len(ultima_accion)  # mejora 1
+    confirmar = messagebox.askyesno(     # mejora 1
+        "Confirmar deshacer",            # mejora 1
+        f"Se moverán {num_archivos} archivos de vuelta a su ubicación original.\n¿Deseas continuar?"  # mejora 1
+    )                                   # mejora 1
+    if not confirmar:                    # mejora 1
+        return {"Acción de deshacer cancelada."}  # mejora 1
+
+    # Mover cada archivo de regreso a su ubicación original
+    for destino, origen in reversed(ultima_accion):
+        if Path(destino).exists():
+            shutil.move(destino, origen)
+            
+    # Obtener la carpeta base donde se organizó
+    primer_origen = ultima_accion[0][1] 
+    carpeta_base = Path(primer_origen).parent
+    
+    borrar_carpetas_vacias(carpeta_base)  # mejora 3: llamada a función separada
+
+    # mejora 4: eliminar la última acción de la pila después de deshacer
+    pila_acciones.pop()  # mejora 4
+    guardar_historial()  # mejora 2: guardar historial actualizado
+    return {msg_desacer_accion}
+
+# mejora 4: función para agregar una nueva acción a la pila de deshacer
+def agregar_accion_nueva(accion):
+    """
+    accion: lista de tuplas (destino, origen) correspondiente a una acción realizada
+    """
+    global pila_acciones  # mejora 4
+    pila_acciones.append(accion)  # mejora 4: añadir nueva acción a la pila
+    # mejora 4: mantener tamaño máximo de la pila
+    if len(pila_acciones) > MAX_DESHACER:
+        pila_acciones.pop(0)  # mejora 4: eliminar acción más antigua
+    guardar_historial()  # mejora 4: guardar historial actualizado
+
+# mejora 2: al iniciar la app o módulo, cargar historial guardado
+cargar_historial()
